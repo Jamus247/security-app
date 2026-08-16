@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ha">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shafin Gudanarwa (Admin Dashboard)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f6f9; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #003366; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; font-size: 14px; }
+        th { background-color: #003366; color: white; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        .map-btn { color: green; font-weight: bold; text-decoration: none; }
+        .media-link { color: #0056b3; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Shafin Jami'an Tsaro da Gudanarwa (Admin Dashboard)</h2>
+    <p>Duk rahotannin da aka tura daga mutane suna fitowa a nan kai tsaye:</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Lokaci</th>
+                <th>Hukuma</th>
+                <th>Nau'i</th>
+                <th>Bayanin Rahoto</th>
+                <th>Taswira (GPS)</th>
+                <th>Shaida (Media)</th>
+            </tr>
+        </thead>
+        <tbody id="reportsTable">
+            <tr><td colspan="6" style="text-align:center;">Ana ɗibo rahotanni...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+    const SUPABASE_URL = "https://yusrablrbdhnatjhlbdo.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_N_bLpuFS1CesP9MP4euSKA_uLAf_Gv4";
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    async function fetchReports() {
+        const { data, error } = await _supabase
+            .from('reports')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        const tableBody = document.getElementById('reportsTable');
+        tableBody.innerHTML = '';
+
+        if (error) {
+            tableBody.innerHTML = `<tr><td colspan="6" style="color:red; text-align:center;">An samu matsala wajen ɗauko bayanai.</td></tr>`;
+            return;
+        }
+
+        if (data.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Babu sabbin rahotanni a yanzu.</td></tr>`;
+            return;
+        }
+
+        data.forEach(report => {
+            const date = new Date(report.created_at).toLocaleString();
+            
+            // Format GPS Link
+            let gpsLink = "Babu GPS";
+            if (report.latitude && report.longitude) {
+                gpsLink = `<a class="map-btn" href="https://maps.google.com/?q=${report.latitude},${report.longitude}" target="_blank">📍 Buɗe Google Maps</a>`;
+            }
+
+            // Format Media Link
+            let mediaLink = "Babu Fayil";
+            if (report.media_url) {
+                mediaLink = `<a class="media-link" href="${report.media_url}" target="_blank">🖼️ Duba Fayil</a>`;
+            }
+
+            const row = `
+                <tr>
+                    <td>${date}</td>
+                    <td><b>${report.agency || 'Gana-Gari'}</b></td>
+                    <td>${report.crime_type}</td>
+                    <td>${report.description}</td>
+                    <td>${gpsLink}</td>
+                    <td>${mediaLink}</td>
+                </tr>
+            `;
+            tableBody.innerHTML += row;
+        });
+    }
+
+    fetchReports();
+</script>
+
+</body>
+</html>

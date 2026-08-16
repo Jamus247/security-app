@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ha">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tsarinsu Rahoton Tsaro</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f6f9; padding: 20px; margin: 0; }
+        .container { max-width: 500px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #003366; margin-bottom: 20px; }
+        label { font-weight: bold; display: block; margin-top: 15px; margin-bottom: 5px; color: #333; }
+        select, textarea, input[type="file"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        textarea { height: 100px; resize: vertical; }
+        button { width: 100%; padding: 12px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 15px; }
+        .btn-submit { background-color: #0056b3; color: white; font-size: 16px; }
+        .btn-gps { background-color: #28a745; color: white; font-size: 14px; }
+        #status { margin-top: 15px; text-align: center; font-weight: bold; }
+        #locationStatus { font-size: 12px; color: #666; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Aika Rahoton Saba Haƙƙi / Laifi</h2>
+    
+    <form id="reportForm">
+        <!-- Zaɓin Hukuma -->
+        <label for="agency">Tura Wannan Rahoto Zuwa Hukumar:</label>
+        <select id="agency" required>
+            <option value="">-- Zaɓi Hukuma --</option>
+            <option value="NPF">Rundunar 'Yan Sanda (NPF)</option>
+            <option value="Army">Rundunar Soji (Nigerian Army)</option>
+            <option value="DSS">Hukumar Tsaro ta Cikin Gida (DSS)</option>
+            <option value="EFCC">Hukumar Yaki da Tattalin Arziki (EFCC)</option>
+            <option value="ICPC">Hukumar Yaki da Rashawa (ICPC)</option>
+            <option value="NDLEA">Hukumar Yaki da Sha'ammus Kwayoyi (NDLEA)</option>
+            <option value="Fire Service">Hukumar Kashe Wuta (Fire Service)</option>
+            <option value="NIS">Hukumar Shige da Fice (NIS)</option>
+            <option value="Human Rights">Hukumar Kare Haƙƙin Ɗan Adam (Human Rights)</option>
+            <option value="General">Sauran Hukumomi / Gana-Gari</option>
+        </select>
+
+        <!-- Zaɓin Nau'in Laifi -->
+        <label for="crimeType">Nau'in Laifi ko Saba Haƙƙi:</label>
+        <select id="crimeType" required>
+            <option value="">-- Zaɓi Nau'i --</option>
+            <option value="Sace-sace">Sace-sace / Fashi</option>
+            <option value="Garkuwa">Garkuwa da Mutane</option>
+            <option value="Rashawa da Damfara">Rashawa / Damfara / Handama</option>
+            <option value="Saba Hakki">Saba Haƙƙin Ɗan Adam</option>
+            <option value="Kwayoyi">Harkallar Ƙwayoyi</option>
+            <option value="Fire">Balla / Gobara</option>
+            <option value="Sauran">Sauran Laifuka</option>
+        </select>
+
+        <!-- Bayani -->
+        <label for="description">Cikakken Bayanin Abin da Ya Faru:</label>
+        <textarea id="description" placeholder="Rubuta bayani dalla-dalla a nan..." required></textarea>
+
+        <!-- GPS Location -->
+        <button type="button" class="btn-gps" onclick="getLocation()">📍 Ɗauki Wurin da Nake Yanzu (GPS)</button>
+        <p id="locationStatus"></p>
+
+        <!-- Hotuna / Bidiyo -->
+        <label for="mediaFile">Saka Hoto ko Bidiyo na Shaida (Idan akwai):</label>
+        <input type="file" id="mediaFile" accept="image/*,video/*">
+
+        <!-- Maɓallin Tura Rahoto -->
+        <button type="submit" class="btn-submit">Aika Rahoto</button>
+    </form>
+
+    <div id="status"></div>
+</div>
+
+<script>
+    // Supabase Configuration
+    const SUPABASE_URL = "https://yusrablrbdhnatjhlbdo.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_N_bLpuFS1CesP9MP4euSKA_uLAf_Gv4";
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentLatitude = null;
+    let currentLongitude = null;
+
+    // GPS Location Function
+    function getLocation() {
+        const status = document.getElementById('locationStatus');
+        status.innerText = "Ana binciko inda kake...";
+        status.style.color = "blue";
+
+        if ("geolocation" in navigator) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    currentLatitude = position.coords.latitude;
+                    currentLongitude = position.coords.longitude;
+                    status.innerText = "✅ An samo wurin da kake ciki (GPS Captured)!";
+                    status.style.color = "green";
+                },
+                (error) => {
+                    console.error(error);
+                    status.innerText = "⚠️ Tabbatar Location na buɗe a wayarka sannan ka danna 'Allow'.";
+                    status.style.color = "orange";
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        } else {
+            status.innerText = "❌ Waya ba ta goyon bayan GPS location.";
+            status.style.color = "red";
+        }
+    }
+
+    // Submit Form
+    document.getElementById('reportForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const statusDiv = document.getElementById('status');
+        statusDiv.innerText = "Ana tura rahoto, jira kaɗan...";
+        statusDiv.style.color = "black";
+
+        const agency = document.getElementById('agency').value;
+        const crimeType = document.getElementById('crimeType').value;
+        const description = document.getElementById('description').value;
+        const mediaFile = document.getElementById('mediaFile').files[0];
+
+        let mediaUrl = null;
+
+        // Upload Media File to Supabase Storage if selected
+        if (mediaFile) {
+            const fileName = `${Date.now()}_${mediaFile.name}`;
+            const { data: uploadData, error: uploadError } = await _supabase
+                .storage
+                .from('media')
+                .upload(fileName, mediaFile);
+
+            if (uploadError) {
+                console.log("Media Upload Error:", uploadError);
+            } else {
+                const { data: publicUrlData } = _supabase
+                    .storage
+                    .from('media')
+                    .getPublicUrl(fileName);
+                mediaUrl = publicUrlData.publicUrl;
+            }
+        }
+
+        // Insert into Database
+        const { data, error } = await _supabase
+            .from('reports')
+            .insert([
+                { 
+                    agency: agency,
+                    crime_type: crimeType, 
+                    description: description,
+                    latitude: currentLatitude,
+                    longitude: currentLongitude,
+                    media_url: mediaUrl
+                }
+            ]);
+
+        if (error) {
+            statusDiv.innerText = "❌ An samu matsala wajen tura rahoto. Sake gwadawa.";
+            statusDiv.style.color = "red";
+            console.error(error);
+        } else {
+            statusDiv.innerText = "✅ An tura rahotonka cikin nasara!";
+            statusDiv.style.color = "green";
+            document.getElementById('reportForm').reset();
+            document.getElementById('locationStatus').innerText = "";
+            currentLatitude = null;
+            currentLongitude = null;
+        }
+    });
+</script>
+
+</body>
+</html>
